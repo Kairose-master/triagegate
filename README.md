@@ -217,4 +217,4 @@ The mock server uses only the Python standard library. The fixtures are written 
 
 ## License
 
-TODO: license to be decided.
+Apache License 2.0. See `LICENSE`.
