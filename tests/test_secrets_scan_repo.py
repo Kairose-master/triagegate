@@ -197,14 +197,11 @@ def test_missing_patterns_and_extra_args_exit_2(tmp_path: Path) -> None:
 def test_repo_has_no_secret_or_personal_path_hits() -> None:
     """Run the scanner on this repo.
 
-    Hits in files this unit does not own are an expected failure. Those files
-    stay as they are. A hit in a file this unit added fails the test.
+    Any hit fails the test.
     """
     proc = run_scan()
     hits = parse_hits(proc.stdout)
     assert proc.returncode == (1 if hits else 0), proc.stderr
     if not hits:
         return
-    own = [hit for hit in hits if hit.rsplit(":", 2)[0] in OWN_FILES]
-    assert not own, "hits in T7 files:\n" + "\n".join(own)
-    pytest.xfail("hits in other units' files:\n" + "\n".join(hits))
+    raise AssertionError("secret or personal path hits:\n" + "\n".join(hits))

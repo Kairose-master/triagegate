@@ -4,13 +4,7 @@ set -euo pipefail
 echo "This is an offline replay of scripted responses, not a model run."
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-if [[ -z "${PYTHON:-}" ]]; then
-  PYTHON=python
-  if [[ -x "$REPO_ROOT/../../venv-dev/bin/python" ]] &&
-      ! python -c 'import openminion' >/dev/null 2>&1; then
-    PYTHON="$REPO_ROOT/../../venv-dev/bin/python"
-  fi
-fi
+PYTHON="${PYTHON:-python}"
 PYTHON="$("$PYTHON" -c 'import sys; print(sys.executable)')"
 OUTPUT_ROOT="${1:-./}"
 mkdir -p "$OUTPUT_ROOT"
