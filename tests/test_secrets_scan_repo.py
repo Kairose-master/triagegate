@@ -14,7 +14,6 @@ SCRIPT = REPO / "scripts" / "check_secrets.py"
 OWN_FILES = {
     "scripts/check_secrets.py",
     "tests/test_secrets_scan_repo.py",
-    "HANDOFF-t7.md",
 }
 HIT_LINE = re.compile(r"^.+:\d+:[a-z0-9_]+$")
 

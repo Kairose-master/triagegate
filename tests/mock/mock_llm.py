@@ -7,7 +7,7 @@ Usage:  python tests/mock/mock_llm.py <port>
 Env:    MOCK_REPLAY  path to the replay script (default: scripts/replay.json next to this file)
         MOCK_LOG     optional JSONL file; one line per request (key, step, reply kind)
 
-Selection rules (docs/INTERFACES.md "W5 mock replay"):
+Selection rules:
   * The most recent user message that starts with a marker line
     "[triagegate stage=A issue=I-101 mode=base]" selects key "<mode>:<stage>:<issue>".
     OpenMinion's own messages that quote the marker mid-text do not count for the step.

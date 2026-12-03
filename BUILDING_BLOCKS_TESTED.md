@@ -29,7 +29,7 @@ Unless noted, every mock result below was identical on 0.1.22 and 0.1.24.
 | Memory (default provider, automatic fact extraction) | n/a | Not tested yet. Fact extraction requests (`submit_output`) were observed in mock traffic. | TODO: measured on real model run | TODO |
 | Delegation (`subagent`) | n/a | Not tested yet | TODO | TODO |
 | Errors: `ProviderError`, `TurnTimeoutError`, `timeout_seconds` | n/a | Not tested yet. Both are exported from the `openminion` root in 0.1.22 and 0.1.24. | TODO: measured on real model run | Spike §1 (exports) |
-| Diagnostics: result `stats`, `run_id`, `metadata` | Read after each run | Verified with local mock. `stats.llm_calls` and `stats.tool_calls` are populated. | `stats` does not count denied tool calls. | Spike §3; W5 HANDOFF |
+| Diagnostics: result `stats`, `run_id`, `metadata` | Read after each run | Verified with local mock. `stats.llm_calls` and `stats.tool_calls` are populated. | `stats` does not count denied tool calls. | Spike §3; offline replay |
 | Diagnostics: `openminion doctor --check-turn`, `openminion status tokens` | n/a | Not tested yet | TODO: measured on real model run | TODO (doctor output) |
 | Version comparison 0.1.22 vs 0.1.24 | Same 12 mock scenarios on both; compared signatures, root exports, `pip freeze`, package source | Public signatures of `Agent`, `Agent.run`, `tool`, `subagent` and the root exports are identical. All 12 scenarios gave the same results. 0.1.24 adds `pillow` and fixes `AgentOutputValidationError.validation_error` to hold the error from the JSON recovery retry. Real-model difference: not tested yet. | The changelog uses dated headings without version numbers, so mapping entries to releases takes PyPI upload dates. | Spike §1 |
 | Not tested (cut from scope) | Handoff, tasks/cron, skills, MCP, HTTP API, Gemma4 | n/a | n/a | n/a |
@@ -38,6 +38,6 @@ Unless noted, every mock result below was identical on 0.1.22 and 0.1.24.
 
 | Provider / model | Tool-call behavior | Latency (from logs) | Reliability notes | Evidence |
 | --- | --- | --- | --- | --- |
-| Local mock (`custom-openai-compatible`, `mock-model`) | Scripted; not a model | Stage A 0.8–1.2 s, stage B 0.5–0.7 s per run (mock, local) | Deterministic | W5 HANDOFF |
+| Local mock (`custom-openai-compatible`, `mock-model`) | Scripted; not a model | Stage A 0.8–1.2 s, stage B 0.5–0.7 s per run (mock, local) | Deterministic | tests/mock/smoke_mock.py |
 | `cortensor-portal` / `oss-20b` | Not tested yet | Not tested yet | Not tested yet | TODO |
 | Other provider | Not tested yet | Not tested yet | Not tested yet | TODO |
