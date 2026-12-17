@@ -19,7 +19,12 @@ class AuditLog:
         self.path.write_bytes(b"")
 
     def append(
-        self, tool_name, args, approval_id, decision: GateDecision, run_id=None,
+        self,
+        tool_name,
+        args,
+        approval_id,
+        decision: GateDecision,
+        run_id=None,
     ) -> AuditRecord:
         with self._lock:
             record = AuditRecord(

@@ -11,7 +11,7 @@ dependencies = ["openminion==0.1.24", "pydantic>=2"]
 license = "Apache-2.0"
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "ruff==0.17.7", "mypy==2.5.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -20,3 +20,48 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 markers = ["e2e: offline replay end-to-end runs (about one minute)"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+# Pinned selection so CI does not drift with Ruff's built-in defaults.
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "BLE",
+    "SIM",
+    "RUF",
+    "PIE",
+    "PLW",
+]
+ignore = [
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# The approval gate must catch every failure and deny. An audit-sink failure
+# is swallowed so a write cannot be approved when the log is unavailable.
+"src/triagegate/gate.py" = ["BLE001", "SIM105"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["triagegate"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+files = ["src", "scripts", "tests"]
+explicit_package_bases = true
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unused_configs = true
+show_error_codes = true
+pretty = true

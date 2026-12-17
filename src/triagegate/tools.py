@@ -39,9 +39,9 @@ def make_tools(store: IssueStore) -> tuple[list, list]:
             score = len(source_words & candidate_words) / len(union) if union else 0.0
             candidates.append({**entry, "score": score})
         candidates.sort(key=lambda entry: (-entry["score"], entry["id"]))
-        return json.dumps([
-            {**entry, "score": round(entry["score"], 2)} for entry in candidates[:2]
-        ])
+        return json.dumps(
+            [{**entry, "score": round(entry["score"], 2)} for entry in candidates[:2]]
+        )
 
     @tool
     def apply_labels(issue_id: str, labels: list[str]) -> str:

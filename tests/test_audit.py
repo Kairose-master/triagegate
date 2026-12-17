@@ -13,15 +13,23 @@ def test_audit_fields_and_chain(tmp_path):
     assert path.read_bytes() == b""
     args = {"issue_id": "I-1", "labels": ["bug"]}
     allowed = GateDecision(decision="allow", policy_rule="label_allowlist", reason="allowed")
-    denied = GateDecision(decision="deny", policy_rule="close_requires_flag", reason="flag required")
+    denied = GateDecision(
+        decision="deny", policy_rule="close_requires_flag", reason="flag required"
+    )
 
     first = audit.append("apply_labels", args, "a1", allowed, run_id="run")
     second = audit.append("close_issue", {"issue_id": "I-1"}, "a2", denied)
     lines = path.read_bytes().splitlines()
     assert json.loads(lines[0]) == {
-        "ts": first.ts, "run_id": "run", "session_id": "session",
-        "tool_name": "apply_labels", "args": args, "approval_id": "a1",
-        "decision": "allow", "policy_rule": "label_allowlist", "reason": "allowed",
+        "ts": first.ts,
+        "run_id": "run",
+        "session_id": "session",
+        "tool_name": "apply_labels",
+        "args": args,
+        "approval_id": "a1",
+        "decision": "allow",
+        "policy_rule": "label_allowlist",
+        "reason": "allowed",
         "prev_hash": "0" * 64,
     }
     assert datetime.fromisoformat(first.ts).utcoffset() == timedelta(0)

@@ -18,7 +18,7 @@ These observations come from running OpenMinion 0.1.22 and 0.1.24 against a scri
 | 10 | OpenMinion adds its own user messages that quote the original request mid-text (`CURRENT TASK ...`, `Continue the active task ... Original request: ...`). A replay mock that keys on any message containing the marker loops; OpenMinion then stops with "You have repeated an identical successful tool batch". (Verified with local mock, 0.1.24.) | Offline replay mock | Document the internal request shapes for people building test doubles, or provide a test provider. | TODO |
 | 11 | `OPENMINION_HOME` isolates all state; nothing is written to `~/.openminion`. (Verified with local mock.) | Run environment | None. This made per-run isolation simple. | n/a |
 | 12 | The changelog uses dated headings without version numbers. Mapping changes to 0.1.22–0.1.24 needed PyPI upload dates. | Version pin decision | Add version numbers to changelog headings. | TODO |
-| 13 | Real-model tool selection, schema adherence, `forced_tools` behaviour, and Portal reliability. | Real-model runs | TODO: measured on real model run | TODO |
+| 13 | Real-model tool selection, schema adherence, `forced_tools` behaviour, and Portal reliability. | Real-model runs | Real-model behaviour is unmeasured. | No real-model run was recorded. |
 
 ## Model and provider notes
 

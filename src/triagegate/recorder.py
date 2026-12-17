@@ -18,14 +18,19 @@ class RunRecorder:
 
     def run(self, agent, message, *, stage, issue_id, timeout, approval_callback=None):
         fact = RunFact(
-            stage=stage, issue_id=issue_id, session_id=self.session_id,
-            provider=self.generated_with.provider, model=self.generated_with.model,
+            stage=stage,
+            issue_id=issue_id,
+            session_id=self.session_id,
+            provider=self.generated_with.provider,
+            model=self.generated_with.model,
         )
         start = perf_counter()
         try:
             with agent:
                 result = agent.run(
-                    message, timeout_seconds=timeout, approval_callback=approval_callback,
+                    message,
+                    timeout_seconds=timeout,
+                    approval_callback=approval_callback,
                 )
             fact.run_id = result.run_id
             fact.stats = result.stats

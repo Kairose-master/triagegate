@@ -6,7 +6,9 @@ from .policy import evaluate
 
 
 def make_gate(
-    policy: Policy, classification: dict[str, IssueTriage], audit: AuditLog,
+    policy: Policy,
+    classification: dict[str, IssueTriage],
+    audit: AuditLog,
     approve_close: bool,
 ) -> Callable[[str, dict, str], bool]:
     def gate(tool_name: str, args: dict, approval_id: str) -> bool:
@@ -19,9 +21,12 @@ def make_gate(
         except Exception:
             try:
                 audit.append(
-                    tool_name, args, approval_id,
+                    tool_name,
+                    args,
+                    approval_id,
                     GateDecision(
-                        decision="deny", policy_rule="gate_error",
+                        decision="deny",
+                        policy_rule="gate_error",
                         reason="The gate encountered an internal error.",
                     ),
                 )

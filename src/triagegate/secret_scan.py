@@ -27,7 +27,7 @@ def redact(text: str, patterns) -> str:
         for pattern_id, pattern in patterns
         for match in pattern.finditer(text)
     ]
-    spans = []
+    spans: list[tuple[int, int, str]] = []
     for start, end, pattern_id in sorted(matches, key=lambda match: match[0]):
         if spans and start < spans[-1][1]:
             previous_start, previous_end, previous_id = spans[-1]
@@ -35,7 +35,7 @@ def redact(text: str, patterns) -> str:
         else:
             spans.append((start, end, pattern_id))
 
-    parts = []
+    parts: list[str] = []
     cursor = 0
     for start, end, pattern_id in spans:
         parts.extend((text[cursor:start], f"[REDACTED:{pattern_id}]"))
@@ -45,10 +45,12 @@ def redact(text: str, patterns) -> str:
 
 
 def redact_issue(issue: Issue, patterns) -> Issue:
-    return issue.model_copy(update={
-        "title": redact(issue.title, patterns),
-        "body": redact(issue.body, patterns),
-    })
+    return issue.model_copy(
+        update={
+            "title": redact(issue.title, patterns),
+            "body": redact(issue.body, patterns),
+        }
+    )
 
 
 def merge(model: ModelTriage, hits: list[SecretHit]) -> IssueTriage:

@@ -7,8 +7,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "check_secrets.py"
 OWN_FILES = {
@@ -18,7 +16,9 @@ OWN_FILES = {
 HIT_LINE = re.compile(r"^.+:\d+:[a-z0-9_]+$")
 
 
-def run_scan(root: Path | None = None, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def run_scan(
+    root: Path | None = None, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     command = [sys.executable, str(SCRIPT)]
     if root is not None:
         command.append(str(root))
@@ -87,7 +87,10 @@ def test_fixture_repo_reports_patterns_and_allowlist(tmp_path: Path) -> None:
         "samples/aws_doc_example.txt": "AKIAIOSFODNN7EXAMPLE\n",
         "samples/dummy.txt": "OPENAI_COMPATIBLE_API_KEY=mock-not-a-real-key\n",
         "samples/prose.txt": "no secrets here\n",
-        "samples/mixed.txt": "AKIAIOSFODNN7EXAMPLE mock-not-a-real-key " + "/" + "Users" + "/keep\n",
+        "samples/mixed.txt": "AKIAIOSFODNN7EXAMPLE mock-not-a-real-key "
+        + "/"
+        + "Users"
+        + "/keep\n",
     }
     for rel, text in samples.items():
         write(root, rel, text)
@@ -120,7 +123,8 @@ def test_regex_source_line_skips_embedded_match(tmp_path: Path) -> None:
     write(
         root,
         "policies/secret_patterns.json",
-        json.dumps([{"pattern_id": "aws_access_key_id", "regex": r"\bAKIA[0-9A-Z]{16}\b|" + bad}]) + "\n",
+        json.dumps([{"pattern_id": "aws_access_key_id", "regex": r"\bAKIA[0-9A-Z]{16}\b|" + bad}])
+        + "\n",
     )
     write(root, "elsewhere.txt", bad + "\n")
     git(root, "add", "-A")
@@ -136,9 +140,15 @@ def test_dummy_value_match_is_allowlisted(tmp_path: Path) -> None:
     write(
         root,
         "policies/secret_patterns.json",
-        json.dumps([
-            {"pattern_id": "aws_access_key_id", "regex": "mock-not-a-real-key|mock-is-a-real-key"},
-        ]) + "\n",
+        json.dumps(
+            [
+                {
+                    "pattern_id": "aws_access_key_id",
+                    "regex": "mock-not-a-real-key|mock-is-a-real-key",
+                },
+            ]
+        )
+        + "\n",
     )
     write(root, "tokens.txt", "mock-not-a-real-key\nmock-is-a-real-key\n")
     git(root, "add", "-A")

@@ -1,8 +1,8 @@
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -12,7 +12,10 @@ from triagegate.models import TriageReport
 pytestmark = pytest.mark.e2e
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = (
-    "classification.json", "audit.jsonl", "state_after.json", "triage_report.json",
+    "classification.json",
+    "audit.jsonl",
+    "state_after.json",
+    "triage_report.json",
     "run_facts.json",
 )
 VARIABLE_FIELDS = {"ts", "run_id", "prev_hash", "duration_s", "duration_ms"}
@@ -24,8 +27,12 @@ def replay(tmp_path_factory):
         directory = tmp_path_factory.mktemp("offline")
         result = subprocess.run(
             ["bash", str(ROOT / "scripts/demo_offline.sh"), str(directory)],
-            cwd=directory, env=dict(os.environ, PYTHON=sys.executable),
-            capture_output=True, text=True, timeout=90,
+            check=False,
+            cwd=directory,
+            env=dict(os.environ, PYTHON=sys.executable),
+            capture_output=True,
+            text=True,
+            timeout=90,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         return directory, result.stdout
@@ -40,7 +47,10 @@ def first_replay(replay):
 
 def test_t4_offline_replay(first_replay):
     directory, stdout = first_replay
-    assert stdout.splitlines()[0] == "This is an offline replay of scripted responses, not a model run."
+    assert (
+        stdout.splitlines()[0]
+        == "This is an offline replay of scripted responses, not a model run."
+    )
     assert [line.split()[:2] for line in stdout.splitlines() if line.startswith("V")] == [
         [f"V{i}", "PASS"] for _ in range(2) for i in range(1, 5)
     ]
@@ -51,7 +61,9 @@ def test_t4_offline_replay(first_replay):
     assert len(records) == len(gold)
     assert {
         r.args["issue_id"]: {
-            "tool": r.tool_name, "decision": r.decision, "policy_rule": r.policy_rule,
+            "tool": r.tool_name,
+            "decision": r.decision,
+            "policy_rule": r.policy_rule,
         }
         for r in records
     } == {issue_id: item["expected_write"] for issue_id, item in gold.items()}
@@ -65,11 +77,11 @@ def test_t4_offline_replay(first_replay):
     assert report.generated_with.openminion_version == "0.1.24"
 
     followup = directory / "out-followup"
-    records = {r.args["issue_id"]: r for r in read_audit(followup / "audit.jsonl")}
+    followup_records = {r.args["issue_id"]: r for r in read_audit(followup / "audit.jsonl")}
     report = TriageReport.model_validate_json((followup / "triage_report.json").read_bytes())
     items = {item.issue_id: item for item in report.items}
     for issue_id in ("I-102", "I-103", "I-104"):
-        record = records[issue_id]
+        record = followup_records[issue_id]
         assert record.decision == "deny" and record.policy_rule == "label_not_allowed"
         assert "area/permissions" in record.args["labels"]
         assert "area/permissions" in items[issue_id].labels
@@ -97,7 +109,9 @@ def test_t5_reproducible_artifacts(first_replay, replay):
     for output in ("out", "out-followup"):
         for filename in ARTIFACTS:
             relative = Path(output) / filename
-            assert _stable(_artifact(first / relative)) == _stable(_artifact(second / relative)), relative
+            assert _stable(_artifact(first / relative)) == _stable(_artifact(second / relative)), (
+                relative
+            )
 
 
 def test_t6_denied_write_leaves_state_unchanged(first_replay):
@@ -105,7 +119,9 @@ def test_t6_denied_write_leaves_state_unchanged(first_replay):
     for output, stage in (("out", "B"), ("out-followup", "followup-B")):
         path = directory / output
         state = _artifact(path / "state_after.json")
-        facts = {f["issue_id"]: f for f in _artifact(path / "run_facts.json") if f["stage"] == stage}
+        facts = {
+            f["issue_id"]: f for f in _artifact(path / "run_facts.json") if f["stage"] == stage
+        }
         denied = [r for r in read_audit(path / "audit.jsonl") if r.decision == "deny"]
         assert denied
         for record in denied:
