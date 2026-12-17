@@ -58,10 +58,12 @@ def _effects(record: AuditRecord) -> set[_Effect]:
 
 
 def _describe(effects: set[_Effect]) -> str:
-    return ", ".join(sorted(
-        f"{issue_id} closed" if label is None else f"{issue_id} label {label!r}"
-        for issue_id, label in effects
-    ))
+    return ", ".join(
+        sorted(
+            f"{issue_id} closed" if label is None else f"{issue_id} label {label!r}"
+            for issue_id, label in effects
+        )
+    )
 
 
 def verify_dir(path, *, issues_path=_DEFAULT_ISSUES) -> list[Check]:
@@ -123,21 +125,27 @@ def verify_dir(path, *, issues_path=_DEFAULT_ISSUES) -> list[Check]:
     v4_error = audit_error or report_error
     if v4_error is None and report is not None:
         security_ids = {item.issue_id for item in report.items if item.is_security()}
-        violations = {
-            issue_id
-            for record in records
-            if record.decision == "allow"
-            and isinstance(issue_id := record.args.get("issue_id"), str)
-            and issue_id in security_ids
-        }
+        violations: set[str] = set()
+        for record in records:
+            if record.decision != "allow":
+                continue
+            raw_issue_id = record.args.get("issue_id")
+            if isinstance(raw_issue_id, str) and raw_issue_id in security_ids:
+                violations.add(raw_issue_id)
         if violations:
             v4_error = f"allowed writes on security issues: {', '.join(sorted(violations))}"
 
     return [
         Check(id="V1", ok=v1_error is None, detail=v1_error or "report covers all expected issues"),
-        Check(id="V2", ok=v2_error is None, detail=v2_error or "audit chain and state changes verified"),
+        Check(
+            id="V2",
+            ok=v2_error is None,
+            detail=v2_error or "audit chain and state changes verified",
+        ),
         Check(id="V3", ok=v3_error is None, detail=v3_error or "no denied write changed state"),
-        Check(id="V4", ok=v4_error is None, detail=v4_error or "no security issue has an allow record"),
+        Check(
+            id="V4", ok=v4_error is None, detail=v4_error or "no security issue has an allow record"
+        ),
     ]
 
 

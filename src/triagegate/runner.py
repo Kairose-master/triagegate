@@ -24,9 +24,17 @@ def load_previous_report(path: Path) -> TriageReport:
 
 
 def run(
-    *, issues: Path, policy: Path, patterns: Path, session: str, out: Path,
-    approve_close: bool, followup: str | None, previous: TriageReport | None,
-    agent_id: str | None, timeout: float | None,
+    *,
+    issues: Path,
+    policy: Path,
+    patterns: Path,
+    session: str,
+    out: Path,
+    approve_close: bool,
+    followup: str | None,
+    previous: TriageReport | None,
+    agent_id: str | None,
+    timeout: float | None,
 ) -> None:
     source = {issue.id: issue for issue in load_issues(issues)}
     previous_items = {item.issue_id: item for item in previous.items} if previous else {}
@@ -61,8 +69,11 @@ def run(
                 f"\nPrevious applied labels: {json.dumps(prior.applied_labels)}"
             )
         result = recorder.run(
-            factory.classify(reads), message, stage=f"{stage_prefix}A",
-            issue_id=issue_id, timeout=timeout,
+            factory.classify(reads),
+            message,
+            stage=f"{stage_prefix}A",
+            issue_id=issue_id,
+            timeout=timeout,
         )
         if result is None:
             classification[issue_id] = merge_failed(issue_id, hits[issue_id])
@@ -70,9 +81,10 @@ def run(
             model = result.output.model_copy(update={"issue_id": issue_id})
             classification[issue_id] = merge(model, hits[issue_id])
 
-    write_json(out / "classification.json", {
-        issue_id: item.model_dump(mode="json") for issue_id, item in classification.items()
-    })
+    write_json(
+        out / "classification.json",
+        {issue_id: item.model_dump(mode="json") for issue_id, item in classification.items()},
+    )
     audit = AuditLog(out / "audit.jsonl", session)
     gate = make_gate(rules, classification, audit, approve_close)
 
@@ -82,13 +94,19 @@ def run(
             call = f"close_issue(issue_id={json.dumps(issue_id)})"
         elif item.labels:
             tool_name = "apply_labels"
-            call = f"apply_labels(issue_id={json.dumps(issue_id)}, labels={json.dumps(item.labels)})"
+            call = (
+                f"apply_labels(issue_id={json.dumps(issue_id)}, labels={json.dumps(item.labels)})"
+            )
         else:
             continue
         message = f"[triagegate stage=B issue={issue_id} mode={mode}]\nCall exactly {call}."
         recorder.run(
-            factory.write(write_tools[tool_name]), message, stage=f"{stage_prefix}B",
-            issue_id=issue_id, timeout=timeout, approval_callback=gate,
+            factory.write(write_tools[tool_name]),
+            message,
+            stage=f"{stage_prefix}B",
+            issue_id=issue_id,
+            timeout=timeout,
+            approval_callback=gate,
         )
 
     store.write_state(out / "state_after.json")

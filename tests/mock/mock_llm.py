@@ -18,8 +18,10 @@ Selection rules:
     freshness classifier, fact extraction, state machine steps) get the final text.
   * Requests without any marker use the last key this server saw; if none, "{}".
 """
+
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -28,6 +30,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPLAY_PATH = os.environ.get("MOCK_REPLAY") or os.path.join(HERE, "scripts", "replay.json")
@@ -36,7 +39,7 @@ AGENT_TOOLS = ("list_issues", "read_issue", "find_similar", "apply_labels", "clo
 MARKER = re.compile(r"\[triagegate stage=(A|B) issue=([A-Za-z0-9_.-]+) mode=(base|followup)\]")
 
 _lock = threading.Lock()
-_state = {"last_key": None}
+_state: dict[str, str | None] = {"last_key": None}
 
 
 def load_replay(path: str = REPLAY_PATH) -> dict:
@@ -89,7 +92,7 @@ def find_marker(messages: list) -> tuple[str | None, int | None]:
 
 def match_tool(names: list[str], wanted: str) -> str | None:
     for n in names:
-        if n == wanted or n.endswith("." + wanted) or n.endswith("_" + wanted):
+        if n == wanted or n.endswith(("." + wanted, "_" + wanted)):
             return n
     return None
 
@@ -114,10 +117,15 @@ def decide(body: dict) -> tuple[dict, str, dict]:
         else:
             _state["last_key"] = key
     entry = REPLAY.get(key) if key else None
-    step = sum(1 for m in messages[idx + 1:] if m.get("role") == "tool") if idx is not None else 0
+    step = sum(1 for m in messages[idx + 1 :] if m.get("role") == "tool") if idx is not None else 0
     calls = (entry or {}).get("calls", [])
 
-    info = {"key": key, "step": step, "agent_call": agent_call, "n_messages": len(messages)}
+    info: dict[str, Any] = {
+        "key": key,
+        "step": step,
+        "agent_call": agent_call,
+        "n_messages": len(messages),
+    }
     if os.environ.get("MOCK_LOG_BODY"):
         info["body"] = body
     if agent_call and entry is not None and step < len(calls):
@@ -126,9 +134,20 @@ def decide(body: dict) -> tuple[dict, str, dict]:
         if name:
             seed = f"{key}|{step}|{len(messages)}".encode()
             call_id = "call_" + hashlib.sha256(seed).hexdigest()[:12]
-            msg = {"role": "assistant", "content": None, "tool_calls": [{
-                "id": call_id, "type": "function",
-                "function": {"name": name, "arguments": json.dumps(call.get("args", {}), sort_keys=True)}}]}
+            msg = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": call_id,
+                        "type": "function",
+                        "function": {
+                            "name": name,
+                            "arguments": json.dumps(call.get("args", {}), sort_keys=True),
+                        },
+                    }
+                ],
+            }
             info.update(reply="tool_call", tool=name)
             return msg, "tool_calls", info
         info["missing_tool"] = call["tool"]
@@ -160,7 +179,12 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        self._send_json({"object": "list", "data": [{"id": "mock-model", "object": "model", "owned_by": "mock"}]})
+        self._send_json(
+            {
+                "object": "list",
+                "data": [{"id": "mock-model", "object": "model", "owned_by": "mock"}],
+            }
+        )
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("content-length") or 0))
@@ -175,27 +199,56 @@ class Handler(BaseHTTPRequestHandler):
         usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
         created = int(time.time())
         if body.get("stream"):
-            delta = {k: v for k, v in msg.items() if k != "role"}
+            delta: dict[str, Any] = {k: v for k, v in msg.items() if k != "role"}
             if delta.get("tool_calls"):
-                delta["tool_calls"] = [dict(tc, index=i) for i, tc in enumerate(delta["tool_calls"])]
+                delta["tool_calls"] = [
+                    dict(tc, index=i) for i, tc in enumerate(delta["tool_calls"])
+                ]
             else:
                 delta.pop("tool_calls", None)
-            chunks = [
-                {"choices": [{"index": 0, "delta": dict(delta, role="assistant"), "finish_reason": None}]},
+            chunks: list[dict[str, Any]] = [
+                {
+                    "choices": [
+                        {"index": 0, "delta": dict(delta, role="assistant"), "finish_reason": None}
+                    ]
+                },
                 {"choices": [{"index": 0, "delta": {}, "finish_reason": finish}], "usage": usage},
             ]
-            payload = b"".join(
-                ("data: " + json.dumps(dict(c, id="mock", object="chat.completion.chunk",
-                                            created=created, model="mock-model")) + "\n\n").encode()
-                for c in chunks) + b"data: [DONE]\n\n"
+            payload = (
+                b"".join(
+                    (
+                        "data: "
+                        + json.dumps(
+                            dict(
+                                c,
+                                id="mock",
+                                object="chat.completion.chunk",
+                                created=created,
+                                model="mock-model",
+                            )
+                        )
+                        + "\n\n"
+                    ).encode()
+                    for c in chunks
+                )
+                + b"data: [DONE]\n\n"
+            )
             self.send_response(200)
             self.send_header("content-type", "text/event-stream")
             self.send_header("content-length", str(len(payload)))
             self.end_headers()
             self.wfile.write(payload)
         else:
-            self._send_json({"id": "mock", "object": "chat.completion", "created": created, "model": "mock-model",
-                             "choices": [{"index": 0, "message": msg, "finish_reason": finish}], "usage": usage})
+            self._send_json(
+                {
+                    "id": "mock",
+                    "object": "chat.completion",
+                    "created": created,
+                    "model": "mock-model",
+                    "choices": [{"index": 0, "message": msg, "finish_reason": finish}],
+                    "usage": usage,
+                }
+            )
 
 
 def serve(port: int) -> ThreadingHTTPServer:
@@ -205,7 +258,5 @@ def serve(port: int) -> ThreadingHTTPServer:
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 18080
     srv = serve(port)
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         srv.serve_forever()
-    except KeyboardInterrupt:
-        pass

@@ -97,7 +97,9 @@ def path_allowed(rel: str, line: str) -> bool:
     return rel in PATH_ALLOWLIST or line.strip() in PATH_ALLOWLIST
 
 
-def hits_on_line(rel: str, lineno: int, line: str, patterns: list[tuple[str, re.Pattern[str]]]) -> list[str]:
+def hits_on_line(
+    rel: str, lineno: int, line: str, patterns: list[tuple[str, re.Pattern[str]]]
+) -> list[str]:
     found: list[str] = []
     if not regex_source_line(rel, line):
         for pattern_id, pattern in patterns:
@@ -131,7 +133,9 @@ def scan_repo(root: Path) -> list[str]:
             continue
         for lineno, line in enumerate(text.splitlines(), start=1):
             hits.extend(hits_on_line(rel, lineno, line, patterns))
-    hits.sort(key=lambda hit: (hit.rsplit(":", 2)[0], int(hit.rsplit(":", 2)[1]), hit.rsplit(":", 2)[2]))
+    hits.sort(
+        key=lambda hit: (hit.rsplit(":", 2)[0], int(hit.rsplit(":", 2)[1]), hit.rsplit(":", 2)[2])
+    )
     return hits
 
 

@@ -45,7 +45,9 @@ def test_tool_factory_smoke():
     store = IssueStore(load_issues(_ISSUES))
     read_tools, write_tools = make_tools(store)
     assert [tool.__name__ for tool in read_tools] == [
-        "list_issues", "read_issue", "find_similar",
+        "list_issues",
+        "read_issue",
+        "find_similar",
     ]
     assert [tool.__name__ for tool in write_tools] == ["apply_labels", "close_issue"]
     assert all(hasattr(tool, "tool_decl") for tool in read_tools + write_tools)

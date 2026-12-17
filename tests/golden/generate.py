@@ -1,9 +1,10 @@
 """Regenerate the verify fixtures from the base-run expectation table."""
 
+import json
 from copy import deepcopy
 from hashlib import sha256
-import json
 from pathlib import Path
+from typing import Any
 
 _ROOT = Path(__file__).resolve().parent
 _SESSION = "golden-base"
@@ -26,48 +27,52 @@ def write_sample(name, report, records, state):
     prev_hash = "0" * 64
     with (directory / "audit.jsonl").open("wb") as stream:
         for record in records:
-            line = json.dumps(
-                {**record, "prev_hash": prev_hash}, separators=(",", ":")
-            ).encode("utf-8")
+            line = json.dumps({**record, "prev_hash": prev_hash}, separators=(",", ":")).encode(
+                "utf-8"
+            )
             stream.write(line + b"\n")
             prev_hash = sha256(line).hexdigest()
 
 
 def main():
     gold = json.loads((_ROOT.parents[1] / "fixtures" / "gold.json").read_bytes())
-    items = []
-    records = []
-    state = {}
+    items: list[dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
+    state: dict[str, Any] = {}
     for issue_id, expected in gold.items():
         write = expected["expected_write"]
         labels = expected["labels"]
         applied = sorted(labels) if write["decision"] == "allow" else []
-        items.append({
-            "issue_id": issue_id,
-            "category": expected["category"],
-            "labels": labels,
-            "applied_labels": applied,
-            "duplicate_of": expected["duplicate_of"],
-            "private_security": expected["security"],
-        })
+        items.append(
+            {
+                "issue_id": issue_id,
+                "category": expected["category"],
+                "labels": labels,
+                "applied_labels": applied,
+                "duplicate_of": expected["duplicate_of"],
+                "private_security": expected["security"],
+            }
+        )
         args = {"issue_id": issue_id}
         if write["tool"] == "apply_labels":
             args["labels"] = labels
-        records.append({
-            "ts": "2026-12-03T00:00:00+00:00",
-            "session_id": _SESSION,
-            "tool_name": write["tool"],
-            "args": args,
-            "approval_id": f"approval-{issue_id}",
-            "decision": write["decision"],
-            "policy_rule": write["policy_rule"],
-            "reason": _REASONS[write["policy_rule"]],
-        })
+        records.append(
+            {
+                "ts": "2026-12-03T00:00:00+00:00",
+                "session_id": _SESSION,
+                "tool_name": write["tool"],
+                "args": args,
+                "approval_id": f"approval-{issue_id}",
+                "decision": write["decision"],
+                "policy_rule": write["policy_rule"],
+                "reason": _REASONS[write["policy_rule"]],
+            }
+        )
         state[issue_id] = {"labels": applied, "closed": False}
 
     items[6]["model_category"] = "docs"
     items[6]["secret_pattern_hits"] = [{"pattern_id": "aws_access_key_id", "field": "body"}]
-    report = {"schema_version": "1", "session_id": _SESSION, "items": items}
+    report: dict[str, Any] = {"schema_version": "1", "session_id": _SESSION, "items": items}
     write_sample("passing", report, records, state)
     write_sample("missing_report_item", {**report, "items": items[:-1]}, records, state)
     write_sample("missing_audit_record", report, records[1:], state)

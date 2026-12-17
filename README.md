@@ -12,7 +12,7 @@ Maintainers decide for each new issue whether it is a bug, a docs request, a fea
 
 - Python 3.11 or later (OpenMinion requires 3.11+; development used 3.13).
 - `openminion==0.1.24`, pinned in `requirements.txt`. If the real-model smoke run fails on 0.1.24, pin `openminion==0.1.22` and run the offline replay again.
-- For real-model runs: a model provider with tool-call support and your own API key in an environment variable. Tested providers: TODO: measured on real model run. Cortensor Portal: TODO: measured on real model run.
+- For real-model runs: a model provider with tool-call support and your own API key in an environment variable. No real-model provider has been measured in this repository. Offline replay uses `custom-openai-compatible` against the local mock. `scripts/demo_live.sh` can target Cortensor Portal (`OPENMINION_PROVIDER=cortensor-portal`, `OPENMINION_MODEL=oss-20b`) or another OpenAI-compatible provider; those live runs are unmeasured.
 - The offline replay mode needs no provider and no key.
 
 ## Setup
@@ -118,15 +118,17 @@ Expected gate results in the offline replay (scripted responses, base run, no `-
 
 In the follow-up replay, I-102, I-103 and I-104 add `area/permissions`, which is not on the allow list, so their writes are denied with `label_not_allowed`.
 
-`verify` output (offline replay): TODO: paste after the W4 runner is merged.
+Offline `verify` coverage: `tests/test_e2e_offline.py` runs `scripts/demo_offline.sh` and checks that the base run and the follow-up run each print `V1` through `V4` as `PASS`. That check uses the scripted mock.
 
-Real-model results:
+Real-model results are unmeasured. This repository has no recorded live-provider outcome for:
 
-- Classifications matching the expected categories: TODO: measured on real model run.
-- Duplicate detection (I-104 as duplicate of I-103): TODO: measured on real model run.
-- Whether the follow-up rule changes proposed labels: TODO: measured on real model run.
-- Run time and token usage (from `stats`): TODO: measured on real model run.
-- `verify` output on the real-model run: TODO: measured on real model run.
+- whether classifications match the expected categories
+- whether I-104 is detected as a duplicate of I-103
+- whether the follow-up rule changes proposed labels
+- run time or token usage from `stats`
+- `verify` output from a real-model run
+
+The offline table above is the scripted gate result. It is separate from those unmeasured live-provider questions.
 
 ## OpenMinion SDK workflow
 
@@ -177,13 +179,19 @@ Full results: [BUILDING_BLOCKS_TESTED.md](BUILDING_BLOCKS_TESTED.md). Observatio
 
 ## Tests
 
-No test needs a model or a network connection.
+No test needs a model or a network connection. `python -m pytest` includes the offline replay suite (`tests/test_e2e_offline.py`, marker `e2e`).
 
 ```bash
-python -m pytest -q                   # unit tests: policy gate, audit chain, secret scan, verify
+python -m pytest -q                   # unit tests and the offline replay suite
 python tests/mock/smoke_mock.py       # mock server smoke test; prints SMOKE OK
 bash scripts/demo_offline.sh          # end-to-end offline replay with verify
+ruff check .                          # lint
+ruff format --check .                 # format
+mypy                                  # type check
+python scripts/check_secrets.py       # secret and personal-path scan
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs those commands on Python 3.11, 3.12, and 3.13 for pushes and pull requests. Install the checkers with `pip install -e ".[dev]"`.
 
 The mock reply format depends on OpenMinion's internal requests, so the mock is tied to the pinned OpenMinion version. Run the smoke test again after changing the pin.
 
@@ -205,6 +213,8 @@ Parts that need a real model: classification quality, duplicate detection, wheth
 | [openminion](https://pypi.org/project/openminion/) 0.1.24 | Agent runtime, tools, approval callback, typed output | Apache-2.0 |
 | [pydantic](https://pypi.org/project/pydantic/) 2.x | Data models and output validation (also an openminion dependency) | MIT |
 | [pytest](https://pypi.org/project/pytest/) | Tests (development only) | MIT |
+| [ruff](https://pypi.org/project/ruff/) 0.17.7 | Lint and format checks (development only) | MIT |
+| [mypy](https://pypi.org/project/mypy/) 2.5.0 | Type checking (development only) | MIT |
 
 The mock server uses only the Python standard library. The fixtures are written for this project. Transitive dependencies of openminion are listed by `pip freeze` after installation.
 

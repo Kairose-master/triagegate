@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -11,12 +12,17 @@ from triagegate.models import GeneratedWith, ModelTriage
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("form", ["dir", "file", "missing-field", "invalid-version", "missing-path"])
+@pytest.mark.parametrize(
+    "form", ["dir", "file", "missing-field", "invalid-version", "missing-path"]
+)
 def test_t9_from_schema(form, tmp_path, monkeypatch):
     prior = tmp_path / "triage_report.json"
-    payload = {
-        "schema_version": "1", "session_id": "before",
-        "items": [{"issue_id": "I-102", "labels": ["old-proposed"], "applied_labels": ["old-applied"]}],
+    payload: dict[str, Any] = {
+        "schema_version": "1",
+        "session_id": "before",
+        "items": [
+            {"issue_id": "I-102", "labels": ["old-proposed"], "applied_labels": ["old-applied"]}
+        ],
     }
     if form == "missing-field":
         del payload["items"][0]["issue_id"]
@@ -47,19 +53,34 @@ def test_t9_from_schema(form, tmp_path, monkeypatch):
             assert reads["read_issue"]("I-102") == f"I-102: {issue['title']}\n\n{issue['body']}"
             return SimpleNamespace(
                 output=ModelTriage(issue_id="I-102", category="docs"),
-                run_id=None, stats={}, run_state="completed", metadata={},
+                run_id=None,
+                stats={},
+                run_state="completed",
+                metadata={},
             )
 
     monkeypatch.setattr(agent_factory, "Agent", FakeAgent)
     monkeypatch.setattr(agent_factory.AgentFactory, "generated_with", lambda self: GeneratedWith())
     out = tmp_path / "out"
-    status = main([
-        "run", "--issues", str(ROOT / "fixtures/issues.json"),
-        "--policy", str(ROOT / "policies/demo.json"),
-        "--patterns", str(ROOT / "policies/secret_patterns.json"),
-        "--session", "after", "--out", str(out), "--followup", "A new rule",
-        "--from", str(tmp_path if form == "dir" else prior),
-    ])
+    status = main(
+        [
+            "run",
+            "--issues",
+            str(ROOT / "fixtures/issues.json"),
+            "--policy",
+            str(ROOT / "policies/demo.json"),
+            "--patterns",
+            str(ROOT / "policies/secret_patterns.json"),
+            "--session",
+            "after",
+            "--out",
+            str(out),
+            "--followup",
+            "A new rule",
+            "--from",
+            str(tmp_path if form == "dir" else prior),
+        ]
+    )
     if form in ("dir", "file"):
         assert status == 0
         assert len(calls) == 1

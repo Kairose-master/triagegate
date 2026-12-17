@@ -16,12 +16,32 @@ from triagegate.policy import load_policy
         ("close_issue", None, {"category": "spam"}, False, "close_requires_flag", False),
         ("agent.close_issue", None, {"category": "spam"}, True, "close_allowed", True),
         ("agent_close_issue", None, {"category": "bug"}, True, "close_only_spam", False),
-        ("apply_labels", ["docs"], {"category": "security"}, False, "security_issue_write_denied", False),
-        ("close_issue", None, {"category": "spam", "private_security": True}, False,
-         "security_issue_write_denied", False),
-        ("apply_labels", ["area/permissions"], {
-            "secret_pattern_hits": [SecretHit(pattern_id="aws_access_key_id", field="body")],
-        }, True, "security_issue_write_denied", False),
+        (
+            "apply_labels",
+            ["docs"],
+            {"category": "security"},
+            False,
+            "security_issue_write_denied",
+            False,
+        ),
+        (
+            "close_issue",
+            None,
+            {"category": "spam", "private_security": True},
+            False,
+            "security_issue_write_denied",
+            False,
+        ),
+        (
+            "apply_labels",
+            ["area/permissions"],
+            {
+                "secret_pattern_hits": [SecretHit(pattern_id="aws_access_key_id", field="body")],
+            },
+            True,
+            "security_issue_write_denied",
+            False,
+        ),
         ("apply_labels", ["bug"], None, False, "unknown_issue", False),
         ("other_write", None, {}, False, "unknown_tool", False),
     ],
@@ -36,7 +56,7 @@ def test_gate_policy(tmp_path, tool, labels, details, flag, rule, allowed):
         args["labels"] = labels
 
     assert gate(tool, args, "approval") is allowed
-    record, = read_audit(path)
+    (record,) = read_audit(path)
     assert record.policy_rule == rule
     assert record.decision == ("allow" if allowed else "deny")
     assert record.args == args
@@ -65,6 +85,6 @@ def test_gate_internal_error(tmp_path, monkeypatch):
     monkeypatch.setattr("triagegate.gate.evaluate", fail)
 
     assert gate("apply_labels", {"issue_id": "I-1", "labels": ["bug"]}, "a1") is False
-    record, = read_audit(path)
+    (record,) = read_audit(path)
     assert (record.decision, record.policy_rule, record.approval_id) == ("deny", "gate_error", "a1")
     assert "internal detail" not in record.reason

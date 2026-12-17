@@ -38,13 +38,18 @@ class AgentFactory:
 
     def classify(self, read_tools):
         return Agent(
-            agent_id=self.agent_id, session_id=self.session_id,
-            instructions=CLASSIFY, tools=read_tools, output_type=ModelTriage,
+            agent_id=self.agent_id,
+            session_id=self.session_id,
+            instructions=CLASSIFY,
+            tools=read_tools,
+            output_type=ModelTriage,
         )
 
     def write(self, write_tool):
         return Agent(
-            agent_id=self.agent_id, session_id=self.session_id,
+            agent_id=self.agent_id,
+            session_id=self.session_id,
             instructions="Perform the single requested write using the exact arguments provided.",
-            tools=[write_tool], forced_tools=[write_tool.tool_decl.name],
+            tools=[write_tool],
+            forced_tools=[write_tool.tool_decl.name],
         )

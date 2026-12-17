@@ -11,11 +11,15 @@ def write_json(path: Path, payload) -> None:
 
 
 def build_report(
-    session_id: str, classification: dict[str, IssueTriage], state: dict,
+    session_id: str,
+    classification: dict[str, IssueTriage],
+    state: dict,
     generated_with: GeneratedWith,
 ) -> TriageReport:
     return TriageReport(
-        schema_version="1", session_id=session_id, generated_with=generated_with,
+        schema_version="1",
+        session_id=session_id,
+        generated_with=generated_with,
         items=[
             item.model_copy(update={"applied_labels": state[issue_id]["labels"]})
             for issue_id, item in sorted(classification.items())
